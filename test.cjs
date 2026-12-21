@@ -86,3 +86,21 @@ test('cached speech, spoken answers and audio fallback',async()=>{
   await silent.goto('http://127.0.0.1:3000');await silent.keyboard.type('2+3=');assert.equal(await silent.locator('#result').innerText(),'5');
  }finally{await browser.close()}
 });
+test('calculator percentages: increases, discounts, fractions and chained calculations',async()=>{
+ const browser=await chromium.launch({executablePath:'/usr/bin/chromium',headless:true,args:['--no-sandbox']});
+ try{
+  const page=await browser.newPage();const errors=[];page.on('pageerror',e=>errors.push(e.message));
+  await page.goto('http://127.0.0.1:3000');
+  const cases=[['50%','0.5'],['200+10%=','220'],['200-10%=','180'],['200*10%=','20'],['200/10%=','2000'],['100+50%=','150'],['100-100%=','0'],['80+12.5%=','90'],['200+100+10%=','330'],['200+100*10%=','210'],['200+10%+10%=','242'],['0+10%=','0'],['200-150%=','−100'],['200+10%*2=','240'],['50%+1=','1.5'],['200+20=%*100=','220']];
+  for(const [input,expected] of cases){await page.keyboard.press('Escape');await page.keyboard.type(input);assert.equal(await page.locator('#result').innerText(),expected,input)}
+  await page.keyboard.press('Escape');await page.keyboard.type('200+10%5=');assert.equal(await page.locator('#result').innerText(),'205');
+  await page.keyboard.press('Escape');await page.keyboard.type('200');
+  await page.locator('[data-key="+"]').click();await page.keyboard.type('10');await page.locator('[data-key="percent"]').click();
+  assert.equal(await page.locator('#result').innerText(),'20');
+  for(let i=0;i<4;i++)await page.keyboard.press('ArrowDown');await page.keyboard.press('ArrowRight');await page.keyboard.press('Enter');
+  assert.equal(await page.locator('#result').innerText(),'220');
+  await page.keyboard.press('Escape');await page.keyboard.type('5/0+10%');assert.equal(await page.locator('#result').innerText(),'Error');
+  await page.keyboard.type('2+3=');assert.equal(await page.locator('#result').innerText(),'5');
+  assert.deepEqual(errors,[]);
+ }finally{await browser.close()}
+});

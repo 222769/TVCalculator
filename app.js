@@ -1,13 +1,25 @@
 (function(){
 'use strict';
-var tokens=[], current='0', fresh=false, waiting=false;
+var tokens=[], current='0', fresh=false, waiting=false, replaceEntry=false;
 var keys=[['Clear','clear','utility'],['⌫','delete','utility'],['%','percent','utility'],['÷','/','operator'],['7','7',''],['8','8',''],['9','9',''],['×','*','operator'],['4','4',''],['5','5',''],['6','6',''],['−','-','operator'],['1','1',''],['2','2',''],['3','3',''],['+','+','operator'],['±','sign','utility'],['0','0',''],['.','.',''],['=','=','equals']];
 var result=document.getElementById('result'),expression=document.getElementById('expression');
 function pretty(s){return String(s).replace(/\*/g,'×').replace(/\//g,'÷').replace(/-/g,'−')}
 function format(n){var s=String(n);if(s.length>14&&Number.isFinite(Number(s)))return Number(s).toPrecision(10).replace(/\.?0+(?=e|$)/,'');return s}
 function render(){result.textContent=pretty(format(current));result.style.fontSize=current.length>13?'clamp(32px, 5vh, 60px)':'';expression.textContent=tokens.length?pretty(tokens.join(' ')):'\u00a0'}
 function calculate(parts){var nums=[Number(parts[0])],ops=[];for(var i=1;i<parts.length;i+=2){var op=parts[i],n=Number(parts[i+1]);if(op==='*'||op==='/'){var a=nums.pop();if(op==='/'&&n===0)throw Error('Zero');nums.push(op==='*'?a*n:a/n)}else{ops.push(op);nums.push(n)}}var v=nums[0];for(var j=0;j<ops.length;j++)v=ops[j]==='+'?v+nums[j+1]:v-nums[j+1];if(!Number.isFinite(v))throw Error('Overflow');return Number(v.toPrecision(12))}
-function update(key){if(current==='Error'&&key!=='clear'){current='0';tokens=[];fresh=false;waiting=false}if(/^\d$/.test(key)||key==='.'){if(fresh){current='0';tokens=[];fresh=false;waiting=false}waiting=false;if(key==='.'&&current.indexOf('.')!==-1)return;if(current.replace('-','').length>=14)return;current=key==='.'?current+'.':current==='0'?key:current+key}else if(key==='clear'){current='0';tokens=[];fresh=false;waiting=false}else if(key==='delete'){if(fresh){tokens=[];fresh=false}current=current.length>1?current.slice(0,-1):'0';if(current==='-')current='0'}else if(key==='sign'){if(Number(current)!==0)current=current.charAt(0)==='-'?current.slice(1):'-'+current}else if(key==='percent'){current=String(Number(current)/100)}else if(['+','-','*','/'].indexOf(key)!==-1){if(fresh){tokens=[];fresh=false}if(waiting){tokens[tokens.length-1]=key}else{tokens.push(current,key)}current='0';waiting=true}else if(key==='='){if(!tokens.length)return;var parts=tokens.concat(current),label=pretty(parts.join(' '));try{current=String(calculate(parts));expression.textContent=label+' =';tokens=[];fresh=true;render();expression.textContent=label+' =';return}catch(e){current='Error';tokens=[];fresh=true}}render()}
+function percent(){
+ try{
+  var amount=Number(current)/100;
+  var operator=tokens[tokens.length-1];
+  // For a percentage increase or discount, use the value on the left.
+  // Multiplication and division use the ordinary fraction instead.
+  if(operator==='+'||operator==='-')amount=calculate(tokens.slice(0,-1))*amount;
+  if(!Number.isFinite(amount))throw Error('Overflow');
+  current=String(Number(amount.toPrecision(12)));
+  waiting=false;replaceEntry=true;
+ }catch(e){current='Error';tokens=[];fresh=true;waiting=false;replaceEntry=false}
+}
+function update(key){if(current==='Error'&&key!=='clear'){current='0';tokens=[];fresh=false;waiting=false}if(/^\d$/.test(key)||key==='.'){if(replaceEntry){current='0';replaceEntry=false}if(fresh){current='0';tokens=[];fresh=false;waiting=false}waiting=false;if(key==='.'&&current.indexOf('.')!==-1)return;if(current.replace('-','').length>=14)return;current=key==='.'?current+'.':current==='0'?key:current+key}else if(key==='clear'){current='0';tokens=[];fresh=false;waiting=false;replaceEntry=false}else if(key==='delete'){replaceEntry=false;if(fresh){tokens=[];fresh=false}current=current.length>1?current.slice(0,-1):'0';if(current==='-')current='0'}else if(key==='sign'){if(Number(current)!==0)current=current.charAt(0)==='-'?current.slice(1):'-'+current}else if(key==='percent'){percent()}else if(['+','-','*','/'].indexOf(key)!==-1){if(fresh){tokens=[];fresh=false}if(waiting){tokens[tokens.length-1]=key}else{tokens.push(current,key)}current='0';waiting=true;replaceEntry=false}else if(key==='='){if(!tokens.length)return;var parts=tokens.concat(current),label=pretty(parts.join(' '));try{current=String(calculate(parts));expression.textContent=label+' =';tokens=[];fresh=true;replaceEntry=false;render();expression.textContent=label+' =';return}catch(e){current='Error';tokens=[];fresh=true}}render()}
 function act(key){
  update(key);
  // Update the display before starting audio work.
