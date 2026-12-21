@@ -9,7 +9,7 @@ function render(){result.textContent=pretty(format(current));result.style.fontSi
 function calculate(parts){var nums=[Number(parts[0])],ops=[];for(var i=1;i<parts.length;i+=2){var op=parts[i],n=Number(parts[i+1]);if(op==='*'||op==='/'){var a=nums.pop();if(op==='/'&&n===0)throw Error('Zero');nums.push(op==='*'?a*n:a/n)}else{ops.push(op);nums.push(n)}}var v=nums[0];for(var j=0;j<ops.length;j++)v=ops[j]==='+'?v+nums[j+1]:v-nums[j+1];if(!Number.isFinite(v))throw Error('Overflow');return Number(v.toPrecision(12))}
 // Create audio only from a button press so TV browsers can unlock playback.
 var audioContext=null;
-function playSound(key){
+function playTone(key){
  try{
   var Audio=window.AudioContext||window.webkitAudioContext;
   if(!Audio)return;
@@ -45,6 +45,20 @@ function playSound(key){
    else play();
   }else play();
  }catch(e){/* Calculation remains available when the browser blocks audio. */}
+}
+var yaySound=null;
+try{yaySound=new window.Audio('assets/yay.wav');yaySound.preload='auto';yaySound.volume=0.65}catch(e){}
+function playSound(key){
+ if(key==='='&&yaySound){
+  try{
+   // Restart rather than queue overlapping cheers on repeated presses.
+   yaySound.currentTime=0;
+   var playback=yaySound.play();
+   if(playback&&playback.catch)playback.catch(function(){playTone(key)});
+   return;
+  }catch(e){}
+ }
+ playTone(key);
 }
 function act(key){playSound(key);if(current==='Error'&&key!=='clear'){current='0';tokens=[];fresh=false;waiting=false}if(/^\d$/.test(key)||key==='.'){if(fresh){current='0';tokens=[];fresh=false;waiting=false}waiting=false;if(key==='.'&&current.indexOf('.')!==-1)return;if(current.replace('-','').length>=14)return;current=key==='.'?current+'.':current==='0'?key:current+key}else if(key==='clear'){current='0';tokens=[];fresh=false;waiting=false}else if(key==='delete'){if(fresh){tokens=[];fresh=false}current=current.length>1?current.slice(0,-1):'0';if(current==='-')current='0'}else if(key==='sign'){if(Number(current)!==0)current=current.charAt(0)==='-'?current.slice(1):'-'+current}else if(key==='percent'){current=String(Number(current)/100)}else if(['+','-','*','/'].indexOf(key)!==-1){if(fresh){tokens=[];fresh=false}if(waiting){tokens[tokens.length-1]=key}else{tokens.push(current,key)}current='0';waiting=true}else if(key==='='){if(!tokens.length)return;var parts=tokens.concat(current),label=pretty(parts.join(' '));try{current=String(calculate(parts));expression.textContent=label+' =';tokens=[];fresh=true;render();expression.textContent=label+' =';return}catch(e){current='Error';tokens=[];fresh=true}}render()}
 var keypad=document.getElementById('keypad');keys.forEach(function(k,index){var b=document.createElement('button');b.className='key '+k[2];b.textContent=k[0];b.dataset.key=k[1];b.setAttribute('aria-label',({'clear':'All clear','sign':'Change sign','percent':'Percent','delete':'Delete last digit','/':'Divide','*':'Multiply','-':'Subtract','+':'Add','=':'Equals'})[k[1]]||k[0]);var label=({'clear':'','delete':'Erase','percent':'','/':'Divide','*':'Times','-':'Minus','+':'Plus','=':'Answer','sign':''})[k[1]];if(label){var hint=document.createElement('small');hint.textContent=label;b.appendChild(hint)}b.onclick=function(){select(index);act(k[1])};b.onfocus=function(){select(index,false)};keypad.appendChild(b)});
