@@ -70,12 +70,21 @@ test('spoken numbers, cheer, input methods and unavailable audio',async()=>{
    await page.waitForFunction(({source,count})=>window.spoken.filter(s=>s===source).length>count,{source,count});
    assert.equal(await page.evaluate(source=>window.clips[source].duration>0.2,source),true);
   }
-  await page.locator('[data-key="clear"]').click();assert.equal(await page.evaluate(()=>window.tones.length),2);
-  await page.keyboard.type('1+2=');await page.waitForFunction(()=>window.spoken.includes('assets/yay.wav?v=3'));
+  const symbols={'+':'plus','-':'minus','*':'times','/':'divide','percent':'percent','sign':'sign','.':'point','clear':'clear','delete':'erase','=':'equals'};
+  for(const [key,name] of Object.entries(symbols)){
+   const source='assets/symbols/'+name+'.wav';
+   const count=await page.evaluate(source=>window.spoken.filter(s=>s===source).length,source);
+   await page.locator('[data-key="'+key+'"]').click();
+   await page.waitForFunction(({source,count})=>window.spoken.filter(s=>s===source).length>count,{source,count});
+   assert.equal(await page.evaluate(source=>window.clips[source].duration>0.2,source),true);
+  }
+  await page.locator('[data-key="clear"]').click();
+  assert.equal(await page.evaluate(()=>window.tones.length),0);
+  await page.keyboard.type('1+2=');await page.waitForFunction(()=>window.spoken.includes('assets/symbols/equals.wav'));
   assert.equal(await page.locator('#result').innerText(),'3');
   assert.equal(await page.evaluate(()=>Object.values(window.clips).filter(a=>!a.paused).length<=1),true);
   await page.locator('[data-key="="]').focus();await page.keyboard.press('Enter');
-  assert.equal(await page.evaluate(()=>window.clips['assets/yay.wav?v=3'].currentTime<0.5),true);
+  assert.equal(await page.evaluate(()=>window.clips['assets/symbols/equals.wav'].currentTime<0.5),true);
   assert.deepEqual(errors,[]);
   const fallback=await browser.newPage();await fallback.addInitScript(()=>{
    window.fallbackTones=0;const Native=window.AudioContext;
