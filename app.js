@@ -7,7 +7,46 @@ function pretty(s){return String(s).replace(/\*/g,'×').replace(/\//g,'÷').repl
 function format(n){var s=String(n);if(s.length>14&&Number.isFinite(Number(s)))return Number(s).toPrecision(10).replace(/\.?0+(?=e|$)/,'');return s}
 function render(){result.textContent=pretty(format(current));result.style.fontSize=current.length>13?'clamp(32px, 5vh, 60px)':'';expression.textContent=tokens.length?pretty(tokens.join(' ')):'\u00a0'}
 function calculate(parts){var nums=[Number(parts[0])],ops=[];for(var i=1;i<parts.length;i+=2){var op=parts[i],n=Number(parts[i+1]);if(op==='*'||op==='/'){var a=nums.pop();if(op==='/'&&n===0)throw Error('Zero');nums.push(op==='*'?a*n:a/n)}else{ops.push(op);nums.push(n)}}var v=nums[0];for(var j=0;j<ops.length;j++)v=ops[j]==='+'?v+nums[j+1]:v-nums[j+1];if(!Number.isFinite(v))throw Error('Overflow');return Number(v.toPrecision(12))}
-function act(key){if(current==='Error'&&key!=='clear'){current='0';tokens=[];fresh=false;waiting=false}if(/^\d$/.test(key)||key==='.'){if(fresh){current='0';tokens=[];fresh=false;waiting=false}waiting=false;if(key==='.'&&current.indexOf('.')!==-1)return;if(current.replace('-','').length>=14)return;current=key==='.'?current+'.':current==='0'?key:current+key}else if(key==='clear'){current='0';tokens=[];fresh=false;waiting=false}else if(key==='delete'){if(fresh){tokens=[];fresh=false}current=current.length>1?current.slice(0,-1):'0';if(current==='-')current='0'}else if(key==='sign'){if(Number(current)!==0)current=current.charAt(0)==='-'?current.slice(1):'-'+current}else if(key==='percent'){current=String(Number(current)/100)}else if(['+','-','*','/'].indexOf(key)!==-1){if(fresh){tokens=[];fresh=false}if(waiting){tokens[tokens.length-1]=key}else{tokens.push(current,key)}current='0';waiting=true}else if(key==='='){if(!tokens.length)return;var parts=tokens.concat(current),label=pretty(parts.join(' '));try{current=String(calculate(parts));expression.textContent=label+' =';tokens=[];fresh=true;render();expression.textContent=label+' =';return}catch(e){current='Error';tokens=[];fresh=true}}render()}
+// Create audio only from a button press so TV browsers can unlock playback.
+var audioContext=null;
+function playSound(key){
+ try{
+  var Audio=window.AudioContext||window.webkitAudioContext;
+  if(!Audio)return;
+  if(!audioContext||audioContext.state==='closed')audioContext=new Audio();
+  var context=audioContext;
+  function play(){
+   if(context.state!=='running')return;
+   var notes, duration=0.085;
+   if(key==='='){notes=[660,880];duration=0.13}
+   else if(key==='clear'){notes=[440,294];duration=0.09}
+   else if(key==='delete'){notes=[330]}
+   else if(/^\d$/.test(key)){notes=[[523,587,659,784,880,1047,1175,1319,1568,1760][Number(key)]]}
+   else if(key==='.'){notes=[740]}
+   else if(key==='sign'||key==='percent'){notes=[622]}
+   else{notes=[392,523];duration=0.065}
+   var now=context.currentTime;
+   notes.forEach(function(frequency,index){
+    var oscillator=context.createOscillator(),gain=context.createGain();
+    var start=now+index*0.075,end=start+duration;
+    oscillator.type='sine';oscillator.frequency.setValueAtTime(frequency,start);
+    gain.gain.setValueAtTime(0,start);
+    gain.gain.linearRampToValueAtTime(0.055,start+0.008);
+    gain.gain.exponentialRampToValueAtTime(0.001,end);
+    gain.gain.linearRampToValueAtTime(0,end+0.015);
+    oscillator.connect(gain);gain.connect(context.destination);
+    oscillator.onended=function(){oscillator.disconnect();gain.disconnect()};
+    oscillator.start(start);oscillator.stop(end+0.02);
+   });
+  }
+  if(context.state==='suspended'){
+   var resumed=context.resume();
+   if(resumed&&resumed.then)resumed.then(function(){try{play()}catch(e){}},function(){});
+   else play();
+  }else play();
+ }catch(e){/* Calculation remains available when the browser blocks audio. */}
+}
+function act(key){playSound(key);if(current==='Error'&&key!=='clear'){current='0';tokens=[];fresh=false;waiting=false}if(/^\d$/.test(key)||key==='.'){if(fresh){current='0';tokens=[];fresh=false;waiting=false}waiting=false;if(key==='.'&&current.indexOf('.')!==-1)return;if(current.replace('-','').length>=14)return;current=key==='.'?current+'.':current==='0'?key:current+key}else if(key==='clear'){current='0';tokens=[];fresh=false;waiting=false}else if(key==='delete'){if(fresh){tokens=[];fresh=false}current=current.length>1?current.slice(0,-1):'0';if(current==='-')current='0'}else if(key==='sign'){if(Number(current)!==0)current=current.charAt(0)==='-'?current.slice(1):'-'+current}else if(key==='percent'){current=String(Number(current)/100)}else if(['+','-','*','/'].indexOf(key)!==-1){if(fresh){tokens=[];fresh=false}if(waiting){tokens[tokens.length-1]=key}else{tokens.push(current,key)}current='0';waiting=true}else if(key==='='){if(!tokens.length)return;var parts=tokens.concat(current),label=pretty(parts.join(' '));try{current=String(calculate(parts));expression.textContent=label+' =';tokens=[];fresh=true;render();expression.textContent=label+' =';return}catch(e){current='Error';tokens=[];fresh=true}}render()}
 var keypad=document.getElementById('keypad');keys.forEach(function(k,index){var b=document.createElement('button');b.className='key '+k[2];b.textContent=k[0];b.dataset.key=k[1];b.setAttribute('aria-label',({'clear':'All clear','sign':'Change sign','percent':'Percent','delete':'Delete last digit','/':'Divide','*':'Multiply','-':'Subtract','+':'Add','=':'Equals'})[k[1]]||k[0]);var label=({'clear':'','delete':'Erase','percent':'','/':'Divide','*':'Times','-':'Minus','+':'Plus','=':'Answer','sign':''})[k[1]];if(label){var hint=document.createElement('small');hint.textContent=label;b.appendChild(hint)}b.onclick=function(){select(index);act(k[1])};b.onfocus=function(){select(index,false)};keypad.appendChild(b)});
 var buttons=Array.prototype.slice.call(keypad.children),selected=4;
 function select(index,focus){selected=index;for(var i=0;i<buttons.length;i++){buttons[i].classList.toggle('selected',i===selected);buttons[i].tabIndex=i===selected?0:-1}if(focus!==false)buttons[selected].focus()}

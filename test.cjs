@@ -35,3 +35,29 @@ test('calculator-only interface, arithmetic and remote compatibility',async()=>{
   assert.deepEqual(errors,[]);
  }finally{await browser.close()}
 });
+test('button sounds start on interaction, cover input methods, and fail safely',async()=>{
+ const browser=await chromium.launch({executablePath:'/usr/bin/chromium',headless:true,args:['--no-sandbox']});
+ try{
+  const page=await browser.newPage();const errors=[];page.on('pageerror',e=>errors.push(e.message));
+  await page.addInitScript(()=>{
+   const Native=window.AudioContext;window.tones=[];
+   window.AudioContext=function(){const ctx=new Native();window.soundContext=ctx;
+    const create=ctx.createOscillator.bind(ctx);
+    ctx.createOscillator=function(){const osc=create(),start=osc.start.bind(osc);osc.start=function(time){window.tones.push(osc.frequency.value);return start(time)};return osc};return ctx};
+  });
+  await page.goto('http://127.0.0.1:3000');
+  assert.equal(await page.evaluate(()=>window.tones.length),0);
+  await page.keyboard.press('ArrowRight');assert.equal(await page.evaluate(()=>window.tones.length),0);
+  await page.keyboard.press('Enter');await page.waitForFunction(()=>window.tones.length===1);
+  assert.equal(await page.evaluate(()=>window.soundContext.state),'running');
+  await page.keyboard.type('3');assert.equal(await page.evaluate(()=>window.tones.length),2);
+  await page.locator('[data-key="delete"]').click();assert.equal(await page.evaluate(()=>window.tones.length),3);
+  await page.locator('[data-key="clear"]').click();assert.equal(await page.evaluate(()=>window.tones.length),5);
+  await page.keyboard.type('1+2=');assert.equal(await page.evaluate(()=>window.tones.length),11);
+  assert.equal(await page.locator('#result').innerText(),'3');assert.deepEqual(errors,[]);
+  const silent=await browser.newPage();await silent.addInitScript(()=>{window.AudioContext=undefined;window.webkitAudioContext=undefined});
+  await silent.goto('http://127.0.0.1:3000');await silent.keyboard.type('2+3=');assert.equal(await silent.locator('#result').innerText(),'5');
+  const blocked=await browser.newPage();await blocked.addInitScript(()=>{window.AudioContext=function(){throw Error('Audio unavailable')}});
+  await blocked.goto('http://127.0.0.1:3000');await blocked.keyboard.type('4+5=');assert.equal(await blocked.locator('#result').innerText(),'9');
+ }finally{await browser.close()}
+});
