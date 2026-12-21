@@ -29,9 +29,16 @@ test('calculator-only interface, arithmetic and remote compatibility',async()=>{
   assert.equal(await page.locator('.selected').getAttribute('data-key'),'.');
   await page.keyboard.press('Tab');assert.equal(await page.locator('.selected').getAttribute('data-key'),'=');
   await page.locator('[data-key="7"]').click();await page.locator('[data-key="+"]').click();await page.locator('[data-key="3"]').click();await page.locator('[data-key="="]').click();assert.equal(await value(),'10');
-  for(const size of [{width:1920,height:1080},{width:1280,height:720},{width:960,height:540},{width:390,height:844}]){
+  await page.keyboard.press('Escape');
+  await page.locator('[data-key="7"]').dblclick();assert.equal(await value(),'77');
+  await page.mouse.wheel(0,1000);
+  await page.evaluate(()=>{window.scrollTo(200,200);document.querySelector('.keypad').scrollTop=500});
+  await page.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve))));
+  assert.deepEqual(await page.evaluate(()=>[window.scrollX,window.scrollY]),[0,0]);
+  for(const size of [{width:1920,height:1080},{width:1280,height:720},{width:1280,height:580},{width:960,height:540},{width:640,height:360},{width:390,height:600},{width:390,height:844}]){
    await page.setViewportSize(size);assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true);
-   if(size.width>650)assert.equal(await page.evaluate(()=>document.documentElement.scrollHeight<=innerHeight),true);
+   assert.equal(await page.evaluate(()=>document.documentElement.scrollHeight<=innerHeight),true);
+   assert.equal(await page.locator('.key').evaluateAll(keys=>keys.every(key=>{const r=key.getBoundingClientRect();return r.width>0&&r.height>0&&r.left>=0&&r.right<=innerWidth&&r.top>=0&&r.bottom<=innerHeight})),true);
   }
   await page.keyboard.press('Escape');
   await page.locator('[data-key="4"]').focus();

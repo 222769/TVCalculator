@@ -78,6 +78,14 @@ function select(index,focus){selected=index;for(var i=0;i<buttons.length;i++){bu
 function normalizeKey(e){var code=e.keyCode||e.which;var codes={13:'Enter',37:'ArrowLeft',38:'ArrowUp',39:'ArrowRight',40:'ArrowDown',8:'Backspace',10009:'Backspace',27:'Escape'};if(codes[code])return codes[code];if(code>=48&&code<=57&&!e.shiftKey&&(!e.key||e.key==='Unidentified'))return String(code-48);if(code>=96&&code<=105)return String(code-96);var aliases={Left:'ArrowLeft',Right:'ArrowRight',Up:'ArrowUp',Down:'ArrowDown',Select:'Enter',Accept:'Enter',OK:'Enter',Return:'Enter'};return aliases[e.key]||e.key||''}
 function move(key){var row=Math.floor(selected/4),col=selected%4;if(key==='ArrowLeft')col=Math.max(0,col-1);if(key==='ArrowRight')col=Math.min(3,col+1);if(key==='ArrowUp')row=Math.max(0,row-1);if(key==='ArrowDown')row=Math.min(4,row+1);select(row*4+col)}
 window.addEventListener('keydown',function(e){var key=normalizeKey(e);if(key.indexOf('Arrow')===0){e.preventDefault();e.stopPropagation();move(key);return}if(key==='Enter'||key===' '){e.preventDefault();e.stopPropagation();if(!e.repeat){select(selected);act(keys[selected][1])}return}if(key==='Tab'){e.preventDefault();select((selected+(e.shiftKey?-1:1)+buttons.length)%buttons.length);return}if(/^\d$/.test(key)||['.','+','-','*','/','%','='].indexOf(key)!==-1){e.preventDefault();act(key==='%'?'percent':key)}else if(key==='Backspace'||key==='Delete'){e.preventDefault();act('delete')}else if(key==='Escape'||key==='c'||key==='C'){e.preventDefault();act('clear')}},true);
+// Prevent page-level zoom, selection, and middle-click autoscroll without
+// suppressing ordinary clicks (two fast presses must still enter two digits).
+document.addEventListener('dblclick',function(e){e.preventDefault()},true);
+document.addEventListener('mousedown',function(e){if(e.button===1)e.preventDefault()},true);
+document.addEventListener('auxclick',function(e){if(e.button===1)e.preventDefault()},true);
+document.addEventListener('dragstart',function(e){e.preventDefault()},true);
+window.addEventListener('wheel',function(e){if(e.cancelable&&!e.ctrlKey)e.preventDefault()},{passive:false});
+window.addEventListener('keydown',function(e){if(['PageUp','PageDown','Home','End'].indexOf(e.key)!==-1)e.preventDefault()},true);
 window.addEventListener('focus',function(){select(selected)});
 document.addEventListener('visibilitychange',function(){if(!document.hidden)select(selected)});
 select(selected);render();
