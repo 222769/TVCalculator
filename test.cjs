@@ -11,6 +11,7 @@ test('calculator-only interface, arithmetic and remote compatibility',async()=>{
   assert.equal(await page.locator('button').count(),20);
   assert.equal(await page.locator('header,footer,.modal').count(),0);
   assert.equal(await page.locator('.selected').getAttribute('data-key'),'7');
+  assert.equal(await page.locator('.key').evaluateAll(keys=>keys.every(k=>k.tabIndex===0)),true);
   await page.keyboard.type('12+3*4=');assert.equal(await value(),'24');
   await page.keyboard.press('Escape');await page.keyboard.type('9/0=');assert.equal(await value(),'Error');
   await page.keyboard.press('Escape');await page.keyboard.type('1.5+2.25=');assert.equal(await value(),'3.75');
@@ -22,6 +23,7 @@ test('calculator-only interface, arithmetic and remote compatibility',async()=>{
   await page.locator('body').evaluate(el=>{el.tabIndex=-1;el.focus()});
   for(const code of [13,40,40,39,39,39,13,37,37,13,40,39,39,13])await remote(code);
   assert.equal(await value(),'9'); // 7 + 2, entirely by legacy arrows and OK.
+  assert.equal(await page.locator('.key').evaluateAll(keys=>keys.every(k=>k.tabIndex===0)),true);
   await remote(10009);assert.equal(await value(),'0');
   await page.evaluate(()=>window.dispatchEvent(new KeyboardEvent('keydown',{key:'Left',bubbles:true,cancelable:true})));
   assert.equal(await page.locator('.selected').getAttribute('data-key'),'.');
@@ -31,6 +33,15 @@ test('calculator-only interface, arithmetic and remote compatibility',async()=>{
    await page.setViewportSize(size);assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true);
    if(size.width>650)assert.equal(await page.evaluate(()=>document.documentElement.scrollHeight<=innerHeight),true);
   }
+  await page.keyboard.press('Escape');
+  await page.locator('[data-key="4"]').focus();
+  assert.equal(await page.locator('.selected').getAttribute('data-key'),'4');
+  await page.locator(':focus').evaluate(button=>button.click());
+  await page.locator('[data-key="+"]').focus();await page.locator(':focus').evaluate(button=>button.click());
+  await page.locator('[data-key="5"]').focus();await page.locator(':focus').evaluate(button=>button.click());
+  await page.locator('[data-key="="]').focus();await page.locator(':focus').evaluate(button=>button.click());
+  assert.equal(await value(),'9');
+  assert.equal(await page.locator('.selected').getAttribute('data-key'),'=');
   await page.setViewportSize({width:1280,height:720});await page.screenshot({path:'screenshot.png'});
   assert.deepEqual(errors,[]);
  }finally{await browser.close()}
