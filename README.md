@@ -4,7 +4,7 @@ A static browser calculator designed for a television and Samsung remote. No bui
 
 ## Host on GitHub Pages
 
-1. Upload `index.html`, `style.css`, `app.js`, `voice.js`, `voice-map.js`, `.nojekyll`, and the complete `assets` folder to the root of your GitHub repository. Keep the files together, with `index.html` directly in the repository root rather than inside the ZIP folder.
+1. Upload `index.html`, `style.css`, `app.js`, `voice.js`, `voice-map.js`, `favicon.ico`, `site.webmanifest`, `.nojekyll`, and the complete `assets` folder to the root of your GitHub repository. Keep the files together, with `index.html` directly in the repository root rather than inside the ZIP folder.
 2. Open the repository's **Settings → Pages**.
 3. Under **Build and deployment**, choose **Deploy from a branch**.
 4. Choose your branch (usually `main`) and **/ (root)**, then click **Save**.
@@ -27,3 +27,7 @@ Tested with simulated remote events (including Unidentified keys with legacy key
 ## Local preview (optional)
 
 Run `npm start` with Python 3 installed and visit `http://localhost:3000`.
+
+## Website and home-screen icons
+
+The custom pink-and-turquoise calculator icon is supplied as SVG, multi-size ICO, PNG favicons, a 180px Apple touch icon, 192px and 512px app icons, and a maskable 512px icon. `site.webmanifest` configures the app name and home-screen launch appearance in browsers that support it. Icons use relative paths for GitHub Pages project sites. No service worker or offline installation is added.
