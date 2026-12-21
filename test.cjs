@@ -49,22 +49,22 @@ test('spoken numbers, cheer, input methods and unavailable audio',async()=>{
   await page.goto('http://127.0.0.1:3000');
   assert.equal(await page.evaluate(()=>window.spoken.length),0);
   await page.keyboard.press('ArrowRight');assert.equal(await page.evaluate(()=>window.spoken.length),0);
-  await page.keyboard.press('Enter');await page.waitForFunction(()=>window.spoken.includes('assets/numbers/8.wav'));
-  await page.keyboard.type('3');await page.waitForFunction(()=>window.spoken.includes('assets/numbers/3.wav'));
-  assert.equal(await page.evaluate(()=>window.clips['assets/numbers/8.wav'].paused),true);
+  await page.keyboard.press('Enter');await page.waitForFunction(()=>window.spoken.includes('assets/numbers/8.wav?v=2'));
+  await page.keyboard.type('3');await page.waitForFunction(()=>window.spoken.includes('assets/numbers/3.wav?v=2'));
+  assert.equal(await page.evaluate(()=>window.clips['assets/numbers/8.wav?v=2'].paused),true);
   for(let digit=0;digit<10;digit++){
-   const source='assets/numbers/'+digit+'.wav';
+   const source='assets/numbers/'+digit+'.wav?v=2';
    const count=await page.evaluate(source=>window.spoken.filter(s=>s===source).length,source);
    await page.locator('[data-key="'+digit+'"]').click();
    await page.waitForFunction(({source,count})=>window.spoken.filter(s=>s===source).length>count,{source,count});
    assert.equal(await page.evaluate(source=>window.clips[source].duration>0.2,source),true);
   }
   await page.locator('[data-key="clear"]').click();assert.equal(await page.evaluate(()=>window.tones.length),2);
-  await page.keyboard.type('1+2=');await page.waitForFunction(()=>window.spoken.includes('assets/yay.wav?v=2'));
+  await page.keyboard.type('1+2=');await page.waitForFunction(()=>window.spoken.includes('assets/yay.wav?v=3'));
   assert.equal(await page.locator('#result').innerText(),'3');
   assert.equal(await page.evaluate(()=>Object.values(window.clips).filter(a=>!a.paused).length<=1),true);
   await page.locator('[data-key="="]').focus();await page.keyboard.press('Enter');
-  assert.equal(await page.evaluate(()=>window.clips['assets/yay.wav?v=2'].currentTime<0.5),true);
+  assert.equal(await page.evaluate(()=>window.clips['assets/yay.wav?v=3'].currentTime<0.5),true);
   assert.deepEqual(errors,[]);
   const fallback=await browser.newPage();await fallback.addInitScript(()=>{
    window.fallbackTones=0;const Native=window.AudioContext;

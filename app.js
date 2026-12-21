@@ -50,8 +50,8 @@ var voiceSounds={},activeVoice=null,soundSequence=0;
 function loadVoice(key,path){
  try{var clip=new window.Audio(path);clip.preload='auto';clip.volume=0.65;voiceSounds[key]=clip}catch(e){}
 }
-loadVoice('=','assets/yay.wav?v=2');
-for(var digit=0;digit<10;digit++)loadVoice(String(digit),'assets/numbers/'+digit+'.wav');
+loadVoice('=','assets/yay.wav?v=3');
+for(var digit=0;digit<10;digit++)loadVoice(String(digit),'assets/numbers/'+digit+'.wav?v=2');
 function playSound(key){
  var sequence=++soundSequence,clip=voiceSounds[key];
  // Keep speech in sync with the latest press, without overlapping voices.
