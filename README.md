@@ -1,10 +1,10 @@
-# Forma TV Calculator
+# Vice City TV Calculator
 
 A static browser calculator designed for a television and Samsung remote. No build step, npm installation, or backend is needed for GitHub Pages.
 
 ## Host on GitHub Pages
 
-1. Upload `index.html`, `style.css`, `app.js`, and `.nojekyll` to the root of your GitHub repository. Keep the files together, with `index.html` directly in the repository root rather than inside the ZIP folder.
+1. Upload `index.html`, `style.css`, `app.js`, `.nojekyll`, and the complete `assets` folder to the root of your GitHub repository. Keep the files together, with `index.html` directly in the repository root rather than inside the ZIP folder.
 2. Open the repository's **Settings → Pages**.
 3. Under **Build and deployment**, choose **Deploy from a branch**.
 4. Choose your branch (usually `main`) and **/ (root)**, then click **Save**.
@@ -14,7 +14,7 @@ GitHub Pages handles hosting; your computer does not need to stay running. Relat
 
 ## Remote controls
 
-Use arrows to navigate and OK to press a button. Number keys work directly. Return/Back deletes a digit; AC clears. Supports arithmetic precedence, sign, percent, decimal input, and local calculation history. Select a history result to reuse it. Fullscreen is available where the browser supports it.
+Use arrows to navigate and OK to press a button. Number keys work directly. Return/Back deletes a digit; Clear clears. Supports arithmetic precedence, sign, percent, decimal input, and local calculation history. Open History and select an answer to reuse it. The main screen uses a large keypad, labeled operators, and a high-contrast turquoise focus ring. The supplied palm-tree sunset is blurred behind a pink and turquoise Vice City inspired design. Fullscreen is available where the browser supports it.
 
 History stays in that browser on that device and does not sync through GitHub. Clearing browser data removes history.
 
