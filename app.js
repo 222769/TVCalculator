@@ -50,7 +50,7 @@ var voiceSounds={},activeVoice=null,soundSequence=0;
 function loadVoice(key,path){
  try{var clip=new window.Audio(path);clip.preload='auto';clip.volume=0.65;voiceSounds[key]=clip}catch(e){}
 }
-loadVoice('=','assets/yay.wav');
+loadVoice('=','assets/yay.wav?v=2');
 for(var digit=0;digit<10;digit++)loadVoice(String(digit),'assets/numbers/'+digit+'.wav');
 function playSound(key){
  var sequence=++soundSequence,clip=voiceSounds[key];
