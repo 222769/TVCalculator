@@ -14,11 +14,11 @@ GitHub Pages handles hosting; your computer does not need to stay running. Relat
 
 ## Remote controls
 
-Use arrows to navigate and OK to press a button. Number keys work directly. Return/Back deletes a digit; Clear clears. Supports arithmetic precedence, sign, percent, decimal input, and local calculation history. Open History and select an answer to reuse it. The main screen uses a large keypad, labeled operators, and a high-contrast turquoise focus ring. The supplied palm-tree sunset is blurred behind a pink and turquoise Vice City inspired design. Fullscreen is available where the browser supports it.
+The page contains only the calculator display and keypad, with the blurred sunset behind it. Use arrows to move the highlighted selection and OK to press it. Number keys work directly. Return/Back erases a digit; Clear starts again. Supports arithmetic precedence, sign, percent, and decimal input.
 
-History stays in that browser on that device and does not sync through GitHub. Clearing browser data removes history.
+Navigation accepts standard arrow keys, legacy key codes, and Samsung Return code 10009. The selected key is tracked independently of DOM focus and focus is restored when the page becomes active again. Tab stays within the keypad. Pointer input also works.
 
-On the TV, use browser zoom to fit if needed. Tested with simulated remote keyboard events; hardware behavior can vary by Samsung model and browser. This is a browser app, not an installed Tizen app.
+Tested with simulated remote events (including Unidentified keys with legacy key codes), focus loss, and 540p, 720p, and 1080p layouts. Actual Samsung TV hardware has not been tested. A TV browser in pointer mode can intercept remote buttons before the page receives keyboard events; page JavaScript cannot override that browser mode. This is a browser page, not an installed Tizen app.
 
 ## Local preview (optional)
 
