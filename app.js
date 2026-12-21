@@ -46,17 +46,26 @@ function playTone(key){
   }else play();
  }catch(e){/* Calculation remains available when the browser blocks audio. */}
 }
-var yaySound=null;
-try{yaySound=new window.Audio('assets/yay.wav');yaySound.preload='auto';yaySound.volume=0.65}catch(e){}
+var voiceSounds={},activeVoice=null,soundSequence=0;
+function loadVoice(key,path){
+ try{var clip=new window.Audio(path);clip.preload='auto';clip.volume=0.65;voiceSounds[key]=clip}catch(e){}
+}
+loadVoice('=','assets/yay.wav');
+for(var digit=0;digit<10;digit++)loadVoice(String(digit),'assets/numbers/'+digit+'.wav');
 function playSound(key){
- if(key==='='&&yaySound){
+ var sequence=++soundSequence,clip=voiceSounds[key];
+ // Keep speech in sync with the latest press, without overlapping voices.
+ if(activeVoice){try{activeVoice.pause();activeVoice.currentTime=0}catch(e){}}
+ activeVoice=null;
+ if(clip){
   try{
-   // Restart rather than queue overlapping cheers on repeated presses.
-   yaySound.currentTime=0;
-   var playback=yaySound.play();
-   if(playback&&playback.catch)playback.catch(function(){playTone(key)});
+   activeVoice=clip;clip.currentTime=0;
+   var playback=clip.play();
+   if(playback&&playback.catch)playback.catch(function(error){
+    if(sequence===soundSequence&&(!error||error.name!=='AbortError'))playTone(key);
+   });
    return;
-  }catch(e){}
+  }catch(e){activeVoice=null}
  }
  playTone(key);
 }
