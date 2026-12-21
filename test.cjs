@@ -53,52 +53,35 @@ test('calculator-only interface, arithmetic and remote compatibility',async()=>{
   assert.deepEqual(errors,[]);
  }finally{await browser.close()}
 });
-test('spoken numbers, cheer, input methods and unavailable audio',async()=>{
+test('cached speech, spoken answers and audio fallback',async()=>{
  const browser=await chromium.launch({executablePath:'/usr/bin/chromium',headless:true,args:['--no-sandbox']});
  try{
-  const page=await browser.newPage();const errors=[];page.on('pageerror',e=>errors.push(e.message));
+  const page=await browser.newPage();const errors=[],audioRequests=[];
+  page.on('pageerror',e=>errors.push(e.message));page.on('request',r=>{if(r.url().includes('.wav'))audioRequests.push(r.url())});
   await page.addInitScript(()=>{
-   const Native=window.AudioContext;window.tones=[];window.spoken=[];window.clips={};
-   const NativeAudio=window.Audio;
-   window.Audio=function(src){const audio=new NativeAudio(src);window.clips[src]=audio;audio.addEventListener('playing',()=>window.spoken.push(src));return audio};
-   window.AudioContext=function(){const ctx=new Native();const create=ctx.createOscillator.bind(ctx);
-    ctx.createOscillator=function(){const osc=create(),start=osc.start.bind(osc);osc.start=function(time){window.tones.push(osc.frequency.value);return start(time)};return osc};return ctx};
+   window.played=[];const Native=window.AudioContext;
+   window.AudioContext=function(){const ctx=new Native(),create=ctx.createBufferSource.bind(ctx);
+    ctx.createBufferSource=function(){const source=create(),start=source.start.bind(source);
+     source.start=function(time,offset,duration){const key=Object.keys(window.CalculatorVoiceData).find(k=>Math.abs(window.CalculatorVoiceData[k].start-offset)<0.0001);window.played.push(key);return start(time,offset,duration)};return source};return ctx};
   });
   await page.goto('http://127.0.0.1:3000');
-  assert.equal(await page.evaluate(()=>window.spoken.length),0);
-  await page.keyboard.press('ArrowRight');assert.equal(await page.evaluate(()=>window.spoken.length),0);
-  await page.keyboard.press('Enter');await page.waitForFunction(()=>window.spoken.includes('assets/numbers/8.wav?v=2'));
-  await page.keyboard.type('3');await page.waitForFunction(()=>window.spoken.includes('assets/numbers/3.wav?v=2'));
-  assert.equal(await page.evaluate(()=>window.clips['assets/numbers/8.wav?v=2'].paused),true);
-  for(let digit=0;digit<10;digit++){
-   const source='assets/numbers/'+digit+'.wav?v=2';
-   const count=await page.evaluate(source=>window.spoken.filter(s=>s===source).length,source);
-   await page.locator('[data-key="'+digit+'"]').click();
-   await page.waitForFunction(({source,count})=>window.spoken.filter(s=>s===source).length>count,{source,count});
-   assert.equal(await page.evaluate(source=>window.clips[source].duration>0.2,source),true);
-  }
-  const symbols={'+':'plus','-':'minus','*':'times','/':'divide','percent':'percent','sign':'sign','.':'point','clear':'clear','delete':'erase','=':'equals'};
-  for(const [key,name] of Object.entries(symbols)){
-   const source='assets/symbols/'+name+'.wav';
-   const count=await page.evaluate(source=>window.spoken.filter(s=>s===source).length,source);
-   await page.locator('[data-key="'+key+'"]').click();
-   await page.waitForFunction(({source,count})=>window.spoken.filter(s=>s===source).length>count,{source,count});
-   assert.equal(await page.evaluate(source=>window.clips[source].duration>0.2,source),true);
-  }
-  await page.locator('[data-key="clear"]').click();
-  assert.equal(await page.evaluate(()=>window.tones.length),0);
-  await page.keyboard.type('1+2=');await page.waitForFunction(()=>window.spoken.includes('assets/symbols/equals.wav'));
-  assert.equal(await page.locator('#result').innerText(),'3');
-  assert.equal(await page.evaluate(()=>Object.values(window.clips).filter(a=>!a.paused).length<=1),true);
-  await page.locator('[data-key="="]').focus();await page.keyboard.press('Enter');
-  assert.equal(await page.evaluate(()=>window.clips['assets/symbols/equals.wav'].currentTime<0.5),true);
-  assert.deepEqual(errors,[]);
-  const fallback=await browser.newPage();await fallback.addInitScript(()=>{
-   window.fallbackTones=0;const Native=window.AudioContext;
-   window.Audio=function(){return {preload:'',volume:1,currentTime:0,pause(){},play(){return Promise.reject(new Error('Playback blocked'))}}};
-   window.AudioContext=function(){const ctx=new Native(),create=ctx.createOscillator.bind(ctx);ctx.createOscillator=function(){window.fallbackTones++;return create()};return ctx};
-  });
-  await fallback.goto('http://127.0.0.1:3000');await fallback.keyboard.type('5');await fallback.waitForFunction(()=>window.fallbackTones>0);assert.equal(await fallback.locator('#result').innerText(),'5');
+  await page.keyboard.press('ArrowRight');assert.deepEqual(await page.evaluate(()=>window.played),[]);
+  await page.keyboard.press('Enter');await page.waitForFunction(()=>window.played.includes('8'));
+  await page.keyboard.type('3');await page.waitForFunction(()=>window.played.includes('3'));
+  for(let digit=0;digit<10;digit++){await page.locator('[data-key="'+digit+'"]').click();assert.equal(await page.evaluate(()=>window.played.at(-1)),String(digit))}
+  for(const key of ['+','-','*','/','percent','sign','.','clear','delete']){await page.locator('[data-key="'+key+'"]').click();assert.equal(await page.evaluate(()=>window.played.at(-1)),key)}
+  await page.keyboard.press('Escape');await page.keyboard.type('15+10');await page.evaluate(()=>window.played=[]);await page.keyboard.type('=');
+  assert.equal(await page.locator('#result').innerText(),'25');
+  await page.waitForFunction(()=>window.played.length===3);
+  assert.deepEqual(await page.evaluate(()=>window.played),['=','20','5']);
+  assert.deepEqual(await page.evaluate(()=>CalculatorVoice.answer('-1203.04')),['=','-','1','thousand','2','hundred','3','.','0','4']);
+  assert.deepEqual(await page.evaluate(()=>CalculatorVoice.answer('1.2e-7')),['=','1','.','2','power','-','7']);
+  assert.deepEqual(await page.evaluate(()=>CalculatorVoice.answer('Error')),['error']);
+  await page.keyboard.press('Escape');await page.keyboard.type('9/0');await page.evaluate(()=>window.played=[]);await page.keyboard.type('=');
+  assert.deepEqual(await page.evaluate(()=>window.played),['error']);
+  assert.equal(audioRequests.length,1);assert.equal(audioRequests[0].includes('assets/voice.wav'),true);assert.deepEqual(errors,[]);
+  const fallback=await browser.newPage();await fallback.addInitScript(()=>{window.AudioContext=undefined;window.webkitAudioContext=undefined;window.spoken=[];const Native=window.Audio;window.Audio=function(){const a=new Native();a.addEventListener('playing',()=>window.spoken.push(a.src));return a}});
+  await fallback.goto('http://127.0.0.1:3000');await fallback.keyboard.type('7');await fallback.waitForFunction(()=>window.spoken.some(s=>s.includes('numbers/7.wav')));
   const silent=await browser.newPage();await silent.addInitScript(()=>{window.Audio=undefined;window.AudioContext=undefined;window.webkitAudioContext=undefined});
   await silent.goto('http://127.0.0.1:3000');await silent.keyboard.type('2+3=');assert.equal(await silent.locator('#result').innerText(),'5');
  }finally{await browser.close()}
