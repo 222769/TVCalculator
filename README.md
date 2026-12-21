@@ -14,7 +14,7 @@ GitHub Pages handles hosting; your computer does not need to stay running. Relat
 
 ## Remote controls
 
-The page contains only the calculator display and keypad, with the blurred sunset behind it. Use arrows to move the highlighted selection and OK to press it. Number keys work directly. Return/Back erases a digit; Clear starts again. Supports arithmetic precedence, sign, percent, and decimal input.
+The page contains the calculator display and keypad, with gently falling snow over the blurred sunset and a “made for Aayat” signature beneath the display. Snow stays behind the calculator and never intercepts input. Reduced-motion preferences hide the snowfall. The signature uses the bundled Allura font, licensed under the SIL Open Font License (see assets/Allura-OFL.txt). Use arrows to move the highlighted selection and OK to press it. Number keys work directly. Return/Back erases a digit; Clear starts again. Supports arithmetic precedence, sign, percent, and decimal input.
 
 Navigation accepts standard arrow keys, legacy key codes, and Samsung Return code 10009. The selected key is tracked independently of DOM focus and focus is restored when the page becomes active again. Tab stays within the keypad. Pointer input also works. Every calculator button plays a short, quiet synthesized tone, including number-key and remote OK input. Answer plays a cheerful, drawn-out “Yay!” from the bundled `assets/yay.wav` recording (generated with the Flite SLT voice); a rising chime is used if audio-file playback fails; Clear and Erase have distinct sounds. Sound starts after the first button press and uses the TV volume. No audio is played for arrow navigation. Browsers without Web Audio continue to calculate silently.
 
